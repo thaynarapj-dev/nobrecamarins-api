@@ -1,0 +1,205 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Client {
+  id                    String     @id @default(uuid())
+  name                  String
+  clientType            ClientType @default(INDIVIDUAL)
+  tradeName             String?
+  documentNumber        String?
+  stateRegistration     String?
+  municipalRegistration String?
+  notes                 String?
+
+  contacts  ClientContact[]
+  addresses ClientAddress[]
+  documents ClientDocument[]
+  rentals   Rental[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("clients")
+}
+
+model ClientContact {
+  id       String @id @default(uuid())
+  clientId String
+  client   Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  type      ClientContactType @default(PRIMARY)
+  name      String?
+  jobTitle  String?
+  phone     String?
+  email     String?
+  notes     String?
+  isPrimary Boolean           @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([clientId])
+  @@map("client_contacts")
+}
+
+model ClientAddress {
+  id       String @id @default(uuid())
+  clientId String
+  client   Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  type         ClientAddressType @default(PRIMARY)
+  street       String?
+  number       String?
+  complement   String?
+  neighborhood String?
+  city         String?
+  state        String?
+  zipCode      String?
+  country      String            @default("Brazil")
+  notes        String?
+  isPrimary    Boolean           @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([clientId])
+  @@map("client_addresses")
+}
+
+model ClientDocument {
+  id       String @id @default(uuid())
+  clientId String
+  client   Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  type     ClientDocumentType
+  fileUrl  String
+  fileName String?
+  mimeType String?
+  size     Int?
+  notes    String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([clientId])
+  @@map("client_documents")
+}
+
+model Product {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  dailyPrice  Decimal? @db.Decimal(10, 2)
+  active      Boolean  @default(true)
+
+  rentalItems RentalItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("products")
+}
+
+model Rental {
+  id       String @id @default(uuid())
+  clientId String
+  client   Client @relation(fields: [clientId], references: [id])
+
+  eventDate   DateTime?
+  startDate   DateTime
+  endDate     DateTime
+  status      RentalStatus @default(QUOTE)
+  totalAmount Decimal?     @db.Decimal(10, 2)
+  notes       String?
+
+  items    RentalItem[]
+  payments Payment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("rentals")
+}
+
+model RentalItem {
+  id        String @id @default(uuid())
+  rentalId  String
+  productId String
+
+  rental  Rental  @relation(fields: [rentalId], references: [id])
+  product Product @relation(fields: [productId], references: [id])
+
+  quantity  Int     @default(1)
+  unitPrice Decimal @db.Decimal(10, 2)
+
+  createdAt DateTime @default(now())
+
+  @@map("rental_items")
+}
+
+model Payment {
+  id       String @id @default(uuid())
+  rentalId String
+  rental   Rental @relation(fields: [rentalId], references: [id])
+
+  amount Decimal       @db.Decimal(10, 2)
+  method PaymentMethod
+  paidAt DateTime?
+  notes  String?
+
+  createdAt DateTime @default(now())
+
+  @@map("payments")
+}
+
+enum RentalStatus {
+  QUOTE
+  RESERVED
+  IN_PROGRESS
+  FINISHED
+  CANCELED
+}
+
+enum PaymentMethod {
+  PIX
+  CASH
+  CREDIT_CARD
+  DEBIT_CARD
+  BANK_TRANSFER
+}
+
+enum ClientType {
+  INDIVIDUAL
+  COMPANY
+}
+
+enum ClientContactType {
+  PRIMARY
+  BILLING
+  DELIVERY
+  OTHER
+}
+
+enum ClientAddressType {
+  PRIMARY
+  BILLING
+  DELIVERY
+  OTHER
+}
+
+enum ClientDocumentType {
+  CPF
+  CNPJ
+  STATE_REGISTRATION
+  MUNICIPAL_REGISTRATION
+  ID_CARD
+  DRIVER_LICENSE
+  ADDRESS_PROOF
+  COMPANY_REGISTRATION
+  OTHER
+}
